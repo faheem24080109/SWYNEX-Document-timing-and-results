@@ -22,13 +22,20 @@ This is an **assumption** (Section 3). The data does not say whether the output 
 ## 2. Original-to-output workflow
 
 ```
-input/practice-data.csv ──► src/sim.py ──► output/observed_output.csv   (per-vector expected vs observed + timing)
-input/data-dictionary.csv       │      ├─► output/waveform_practice.png / .vcd
-input/validation-template.csv   │      ├─► output/validation-results.csv (filled template, T01-T06)
-(+ 2 synthetic vectors, in code)└─────► output/synthetic_inputs.csv, waveform_T01..T05.png
+Inputs (unmodified):  practice-data.csv, data-dictionary.csv, validation-template.csv
+                      + 2 synthetic vectors (S01, S02) created inside sim.py
+                                   |
+                                   v
+                               sim.py
+                                   |
+        +--------------------------+---------------------------+
+        v                          v                           v
+ observed_output.csv      validation-results.csv     waveform_practice.png / .vcd
+ (expected vs observed,   (filled template,          waveform_T01..T05.png
+  timing and slack)        cases T01-T06)            synthetic_inputs.csv
 ```
 
-The original inputs are copied unmodified into `input/`. Nothing is edited in place.
+The original inputs are copied unmodified into ``. Nothing is edited in place.
 
 ## 3. Timing assumptions (not measured, not signed off)
 
@@ -51,29 +58,29 @@ These are idealized figures from assumed constants. They are not static timing a
 
 ## 4. Waveform
 
-![Practice waveform](output/waveform_practice.png)
+![Practice waveform](waveform_practice.png)
 
-Reading it: vector `T08` is driven at 75 ns and captured at the 80 ns rising edge. `Y` rises at 81 ns, one clock-to-Q after capture. `T09` asserts `reset`, so `Y` falls at 91 ns even though other inputs are still active. Every other vector leaves `Y` at 0. A standard VCD (`output/waveform_practice.vcd`, timescale 100 ps) is included for GTKWave or similar viewers.
+Reading it: vector `T08` is driven at 75 ns and captured at the 80 ns rising edge. `Y` rises at 81 ns, one clock-to-Q after capture. `T09` asserts `reset`, so `Y` falls at 91 ns even though other inputs are still active. Every other vector leaves `Y` at 0. A standard VCD (`waveform_practice.vcd`, timescale 100 ps) is included for GTKWave or similar viewers.
 
 ## 5. Validation evidence
 
 | ID | Case | Expected | Observed | Result | Evidence |
 |---|---|---|---|---|---|
-| T01 | Normal input (practice `T08`: 0,1,1,1) | Y=1, valid=1 | Y=1, valid=1 | PASS | `output/waveform_T01.png` |
-| T02 | Missing input (SYNTHETIC `S01`: `input_b` empty) | Vector rejected, Y=0, value not silently replaced | valid=0, Y=0, error "missing value in 'input_b'" | PASS | `output/waveform_T02.png` |
-| T03 | Constraint violation (SYNTHETIC `S02`: `input_a=2`, range is {0,1}) | Vector rejected, Y=0 | valid=0, Y=0, error "outside documented range {0,1}" | PASS | `output/waveform_T03.png` |
-| T04 | Reset priority (practice `T16`: 1,1,1,1) | Y=0 | Y=0 | PASS | `output/waveform_T04.png` |
-| T05 | Enable gating (practice `T04`: 0,0,1,1) | Y=0 | Y=0 | PASS | `output/waveform_T05.png` |
-| T06 | Full regression, all 16 practice rows | 16/16 match `expected_output` | 16/16 match, 0 mismatches | PASS | `output/observed_output.csv`, `waveform_practice.png/.vcd` |
+| T01 | Normal input (practice `T08`: 0,1,1,1) | Y=1, valid=1 | Y=1, valid=1 | PASS | `waveform_T01.png` |
+| T02 | Missing input (SYNTHETIC `S01`: `input_b` empty) | Vector rejected, Y=0, value not silently replaced | valid=0, Y=0, error "missing value in 'input_b'" | PASS | `waveform_T02.png` |
+| T03 | Constraint violation (SYNTHETIC `S02`: `input_a=2`, range is {0,1}) | Vector rejected, Y=0 | valid=0, Y=0, error "outside documented range {0,1}" | PASS | `waveform_T03.png` |
+| T04 | Reset priority (practice `T16`: 1,1,1,1) | Y=0 | Y=0 | PASS | `waveform_T04.png` |
+| T05 | Enable gating (practice `T04`: 0,0,1,1) | Y=0 | Y=0 | PASS | `waveform_T05.png` |
+| T06 | Full regression, all 16 practice rows | 16/16 match `expected_output` | 16/16 match, 0 mismatches | PASS | `observed_output.csv`, `waveform_practice.png/.vcd` |
 
-The filled template is `output/validation-results.csv`. Each PASS comes from the script comparing the model's output with the expected value, not from a hand edit. The script exits non-zero if any case fails.
+The filled template is `validation-results.csv`. Each PASS comes from the script comparing the model's output with the expected value, not from a hand edit. The script exits non-zero if any case fails.
 
 ## 6. Decisions
 
 1. **Registered output.** Chosen so there is a meaningful clock-to-Q and setup/hold story to document. A combinational version would give the same truth table with different timing.
 2. **Reject, don't repair.** A blank or out-of-range input marks the vector invalid and forces `Y=0`. The learning guide says not to silently replace missing values.
 3. **Reset priority.** Practice rows `T13` to `T16` (reset=1) all expect 0, including `T16` with every other input at 1.
-4. **Synthetic vectors only where needed.** `practice-data.csv` has no missing-input or out-of-range row, so `S01` and `S02` were created (`output/synthetic_inputs.csv`).
+4. **Synthetic vectors only where needed.** `practice-data.csv` has no missing-input or out-of-range row, so `S01` and `S02` were created (`synthetic_inputs.csv`).
 
 ## 7. Limitations
 
@@ -86,5 +93,5 @@ The filled template is `output/validation-results.csv`. Each PASS comes from the
 ## 8. Reproduce
 
 ```
-python3 -I src/sim.py     # needs Python 3 and matplotlib; regenerates everything in output/
+python3 -I sim.py     # needs Python 3 and matplotlib; regenerates everything in 
 ```
