@@ -1,0 +1,3 @@
+case_id,reset,enable,input_a,input_b,note
+S01,0,1,1,,SYNTHETIC test vector created for Task 04
+S02,0,1,2,1,SYNTHETIC test vector created for Task 04
