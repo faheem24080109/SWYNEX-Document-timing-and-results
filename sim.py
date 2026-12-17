@@ -5,7 +5,7 @@ Cycle-based model of a small synchronous controller, driven by
 practice-data.csv. Produces observed outputs, a waveform (PNG + VCD),
 and a filled validation table. Standard library + matplotlib only.
 
-Usage:  python3 src/sim.py            (run from the repository root)
+Usage:  python3 -I sim.py   (all files sit in the same folder)
 """
 import csv
 import os
@@ -15,9 +15,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IN_DIR = os.path.join(ROOT, "input")
-OUT_DIR = os.path.join(ROOT, "output")
+ROOT = os.path.dirname(os.path.abspath(__file__))   # flat layout: everything in one folder
+IN_DIR = ROOT
+OUT_DIR = ROOT
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ---- Documented timing assumptions (simulation only, NOT signoff) ----------
@@ -219,7 +219,7 @@ def main():
             "expected": f"Y={ey}, valid={ev} ({why})",
             "observed": f"Y={r0['y']}, valid={r0['valid']}" + (f", error: {r0['error']}" if r0["error"] else ""),
             "pass_fail": "PASS" if ok else "FAIL",
-            "evidence": f"output/waveform_{tid}.png; vector={{reset={row['reset']!r}, enable={row['enable']!r}, a={row['input_a']!r}, b={row['input_b']!r}}}; Y sampled at t={r0['t_out']:.1f} ns (capture edge + clk-to-Q)",
+            "evidence": f"waveform_{tid}.png; vector={{reset={row['reset']!r}, enable={row['enable']!r}, a={row['input_a']!r}, b={row['input_b']!r}}}; Y sampled at t={r0['t_out']:.1f} ns (capture edge + clk-to-Q)",
         })
     # full regression as its own validation row
     val_rows.append({
@@ -227,7 +227,7 @@ def main():
         "expected": "observed_output == expected_output for all 16 rows (only T08 -> 1)",
         "observed": f"{16 - mism}/16 rows match, {mism} mismatches; setup slack min = {min(r['setup_slack'] for r in recs):.1f} ns, hold slack = {recs[0]['hold_slack']:.1f} ns",
         "pass_fail": "PASS" if mism == 0 else "FAIL",
-        "evidence": "output/observed_output.csv; output/waveform_practice.png; output/waveform_practice.vcd",
+        "evidence": "observed_output.csv; waveform_practice.png; waveform_practice.vcd",
     })
     with open(os.path.join(OUT_DIR, "validation-results.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["test_id", "test_case", "expected", "observed", "pass_fail", "evidence"])
